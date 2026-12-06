@@ -49,6 +49,76 @@
     border-radius: 8px; color: var(--human); font-family: var(--mono); font-size: 12px;
   }
 
+  /* View toggle */
+  .viewtoggle { display: flex; gap: 6px; }
+  .viewtoggle button {
+    padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--card); color: var(--muted); font-family: var(--mono);
+    font-size: 11px; cursor: pointer;
+  }
+  .viewtoggle button:hover { color: var(--text); }
+  .viewtoggle button.on {
+    color: var(--active); border-color: color-mix(in srgb, var(--active) 45%, var(--line));
+    background: var(--card-hover);
+  }
+  #main.view-office #board, #main.view-board #office-wrap { display: none; }
+
+  /* Office floor */
+  .office-wrap { padding: 20px 32px 40px; overflow-x: auto; }
+  .office-floor {
+    position: relative; min-height: 760px; min-width: 900px; border: 1px solid var(--line); border-radius: 14px;
+    background:
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1.3px) 0 0/28px 28px,
+      var(--panel);
+    overflow: hidden;
+  }
+  #office-paths { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #office-tokens { position: absolute; inset: 0; }
+  .desk {
+    position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column;
+    align-items: center; gap: 2px; z-index: 1; pointer-events: none;
+  }
+  .desk .plate {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 16px; text-align: center; min-width: 108px;
+  }
+  .desk .d-icon { font-size: 22px; line-height: 1; }
+  .desk .d-label { font-size: 12px; font-weight: 600; margin-top: 2px; }
+  .desk .d-who {
+    font-size: 10px; color: var(--faint); font-family: var(--mono); white-space: nowrap;
+  }
+  .desk.human .plate { border-color: var(--human); }
+  .desk.human .d-label { color: var(--human); }
+  .desk.merged-col .d-label { color: var(--merged); }
+
+  .token {
+    position: absolute; z-index: 5; outline: none; cursor: pointer;
+    transition: left .9s cubic-bezier(.4,0,.2,1), top .9s cubic-bezier(.4,0,.2,1);
+  }
+  .token:focus-visible .card { outline: 2px solid var(--active); outline-offset: 2px; }
+  .token-inner {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    transition: transform .3s ease;
+  }
+  .token-bot {
+    font-size: 15px; position: absolute; top: -16px; left: 50%; transform: translateX(-50%);
+  }
+  .token.walking .token-bot { animation: bob .45s ease-in-out infinite; }
+  .token .card { width: 168px; margin-bottom: 0; }
+  .token .card .feature { font-size: 12px; }
+  .token .card .rounds { margin-top: 6px; }
+  @keyframes bob {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-5px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .token { transition: none; }
+    .token.walking .token-bot { animation: none; }
+  }
+  @media (max-width: 640px) {
+    .office-wrap { padding: 16px 16px 32px; }
+  }
+
   /* Board */
   .board {
     display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px;
@@ -255,10 +325,22 @@
 <body>
 <header>
   <h1>Software factory</h1>
+  <div class="viewtoggle" id="viewtoggle">
+    <button data-view="office" class="on">Office</button>
+    <button data-view="board">Board</button>
+  </div>
   <div class="status" id="status">connecting…</div>
 </header>
 <div id="banner"></div>
-<main class="board" id="board"></main>
+<main id="main">
+  <div class="board" id="board"></div>
+  <div class="office-wrap" id="office-wrap">
+    <div class="office-floor" id="office-floor">
+      <svg id="office-paths" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div id="office-tokens"></div>
+    </div>
+  </div>
+</main>
 <footer>
   <span>/factory run</span>
   <span>/factory run &lt;n&gt;</span>
@@ -285,17 +367,22 @@
 <script>
 const POLL_MS = 2000
 const COLUMNS = [
-  { label: 'Intake', who: 'intake · fable', stages: ['intake', 'needs-info'] },
-  { label: 'Spec', who: 'spec-writer · opus', stages: ['spec'] },
-  { label: 'Build', who: 'builder · gate', stages: ['build', 'gate'] },
-  { label: 'Review', who: 'routed reviewers', stages: ['review'] },
-  { label: 'Approve', who: 'approver · merge', stages: ['approve', 'merging'] },
-  { label: 'Needs human', who: 'you', stages: ['needs-human'], cls: 'human' },
-  { label: 'Done', who: 'merged · rejected', stages: ['merged', 'rejected'], cls: 'merged-col' },
+  { label: 'Intake', who: 'intake · sonnet', stages: ['intake', 'needs-info'], x: 10, y: 14, dir: 1, icon: '🗂️' },
+  { label: 'Spec', who: 'spec-writer · sonnet', stages: ['spec'], x: 25, y: 48, dir: -1, icon: '📐' },
+  { label: 'Build', who: 'builder · gate', stages: ['build', 'gate'], x: 50, y: 14, dir: 1, icon: '🛠️' },
+  { label: 'Review', who: 'routed reviewers', stages: ['review'], x: 75, y: 48, dir: -1, icon: '🔍' },
+  { label: 'Approve', who: 'approver · merge', stages: ['approve', 'merging'], x: 90, y: 14, dir: 1, icon: '✅' },
+  { label: 'Needs human', who: 'you', stages: ['needs-human'], cls: 'human', x: 90, y: 86, dir: -1, icon: '🧑' },
+  { label: 'Done', who: 'merged · rejected', stages: ['merged', 'rejected'], cls: 'merged-col', x: 50, y: 86, dir: -1, icon: '📦' },
 ]
 const STAGES = new Set(COLUMNS.flatMap((c) => c.stages))
 const LIVE = new Set(['intake', 'spec', 'build', 'gate', 'review', 'approve', 'merging'])
 const SHORT = { code: 'code', ux: 'ux', ui: 'ui', security: 'sec' }
+// Decorative hallway lines: the pipeline's main flow, plus dashed escalation paths to the human desk.
+const PATHS = [
+  [0, 1], [1, 2], [2, 3], [3, 4], [4, 6],
+  [2, 5, 'dashed'], [4, 5, 'dashed'],
+]
 
 const $ = (id) => document.getElementById(id)
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
@@ -307,6 +394,120 @@ const roundCache = new Map() // "<job>/<n>" -> verdicts of a finished round
 let openJobId = null
 let openPath = null
 let openText = null
+
+// ---- Office view -----------------------------------------------------------
+
+let view = localStorage.getItem('factory-view') || 'office'
+const tokenEls = new Map() // job id -> token element
+const tokenDesk = new Map() // job id -> last-known desk index
+
+function setView(v) {
+  view = v
+  localStorage.setItem('factory-view', v)
+  $('main').className = `view-${v}`
+  for (const btn of document.querySelectorAll('#viewtoggle button')) {
+    btn.classList.toggle('on', btn.dataset.view === v)
+  }
+}
+
+function buildOffice() {
+  const floor = $('office-floor')
+  for (const [i, c] of COLUMNS.entries()) {
+    const d = document.createElement('div')
+    d.className = `desk ${c.cls || ''}`
+    d.style.left = `${c.x}%`
+    d.style.top = `${c.y}%`
+    d.innerHTML = `<div class="plate"><div class="d-icon">${c.icon}</div>
+      <div class="d-label">${esc(c.label)}</div><div class="d-who">${esc(c.who)}</div></div>`
+    floor.insertBefore(d, $('office-tokens'))
+  }
+  const svgns = 'http://www.w3.org/2000/svg'
+  const svg = $('office-paths')
+  for (const [a, b, kind] of PATHS) {
+    const line = document.createElementNS(svgns, 'line')
+    line.setAttribute('x1', COLUMNS[a].x); line.setAttribute('y1', COLUMNS[a].y)
+    line.setAttribute('x2', COLUMNS[b].x); line.setAttribute('y2', COLUMNS[b].y)
+    line.setAttribute('stroke', kind === 'dashed' ? 'var(--human)' : 'var(--line)')
+    line.setAttribute('stroke-width', '0.3')
+    line.setAttribute('stroke-opacity', kind === 'dashed' ? '0.35' : '0.8')
+    if (kind === 'dashed') line.setAttribute('stroke-dasharray', '1.5,1.5')
+    svg.appendChild(line)
+  }
+}
+
+function officeToken(job, lastRound) {
+  const human = job.stage === 'needs-human'
+  const done = job.stage === 'merged' || job.stage === 'rejected'
+  const [num, ...slug] = job.id.split('-')
+  const flag = human ? '<span class="flag">your call</span>'
+    : job.stage === 'needs-info' ? '<span class="flag wait">asked author</span>'
+    : job.stage === 'rejected' ? '<span class="flag wait">rejected</span>' : ''
+  return `<div class="card ${human ? 'human' : ''} ${done ? 'done' : ''} ${job.stage}">
+    <div class="card-top">
+      <span class="num">${esc(num)} · ${esc(slug.join('-'))}</span>${flag}
+    </div>
+    <p class="feature">${esc(job.title)}</p>
+    ${lastRound ? `<div class="rounds">${lastRound}</div>` : ''}
+  </div>`
+}
+
+// Jobs sharing a desk fan out a little so every token stays visible.
+function renderOffice(visibleJobs, roundsByJob) {
+  const byDesk = new Map(COLUMNS.map((_, i) => [i, []]))
+  for (const job of visibleJobs) {
+    byDesk.get(COLUMNS.findIndex((c) => c.stages.includes(job.stage))).push(job)
+  }
+  const seen = new Set()
+  for (const [deskIdx, deskJobs] of byDesk) {
+    const desk = COLUMNS[deskIdx]
+    deskJobs.forEach((job, i) => {
+      seen.add(job.id)
+      let el = tokenEls.get(job.id)
+      const isNew = !el
+      if (isNew) {
+        el = document.createElement('div')
+        el.className = 'token'
+        el.tabIndex = 0
+        el.dataset.job = job.id
+        el.innerHTML = '<div class="token-inner"><span class="token-bot">🤖</span></div>'
+        el.style.left = '-4%'
+        el.style.top = '50%'
+        $('office-tokens').appendChild(el)
+        tokenEls.set(job.id, el)
+      }
+      el.title = job.title
+      const rounds = roundsByJob.get(job.id) || []
+      const inner = el.querySelector('.token-inner')
+      const n = deskJobs.length
+      const fan = (i - (n - 1) / 2) * 182 // wider than a token card so stacked jobs don't overlap
+      let cardEl = inner.querySelector('.card')
+      const html = officeToken(job, rounds[rounds.length - 1])
+      if (!cardEl || cardEl.dataset.sig !== html) {
+        inner.innerHTML = `<span class="token-bot">🤖</span>${html}`
+        inner.querySelector('.card').dataset.sig = html
+      }
+      // Pre-transform, the block's top-left sits exactly on the desk point and flows
+      // downward, so clearing the desk plate above it needs the block's own height.
+      const dir = desk.dir || 1
+      const clear = 44 // roughly half the desk plate's height
+      const off = dir === 1 ? clear : -(clear + inner.offsetHeight)
+      inner.style.transform = `translate(calc(-50% + ${fan}px), ${off}px)`
+      const movedDesk = tokenDesk.get(job.id) !== deskIdx
+      if (isNew) {
+        requestAnimationFrame(() => { el.style.left = `${desk.x}%`; el.style.top = `${desk.y}%` })
+      } else if (movedDesk) {
+        el.classList.add('walking')
+        el.style.left = `${desk.x}%`
+        el.style.top = `${desk.y}%`
+        el.addEventListener('transitionend', () => el.classList.remove('walking'), { once: true })
+      }
+      tokenDesk.set(job.id, deskIdx)
+    })
+  }
+  for (const [id, el] of tokenEls) {
+    if (!seen.has(id)) { el.remove(); tokenEls.delete(id); tokenDesk.delete(id) }
+  }
+}
 
 async function fetchText(url) {
   const res = await fetch(url, { cache: 'no-store' })
@@ -407,12 +608,17 @@ function card(job, rounds) {
 async function render() {
   const problems = []
   const cards = new Map(COLUMNS.map((c) => [c, []]))
+  const roundsByJob = new Map()
+  const visibleJobs = []
   for (const job of jobs) {
     if (!STAGES.has(job.stage)) { problems.push(`Job ${job.id} has unknown stage "${job.stage}"`); continue }
+    visibleJobs.push(job)
     const rounds = []
     for (let n = 1; n <= job.round; n++) rounds.push(roundRow(job, n, await roundVerdicts(job, n)))
+    roundsByJob.set(job.id, rounds)
     cards.get(COLUMNS.find((c) => c.stages.includes(job.stage))).push(card(job, rounds))
   }
+  renderOffice(visibleJobs, roundsByJob)
   // Newest first within a column.
   const html = COLUMNS.map((c) => `
     <section class="col ${c.cls || ''}">
@@ -569,6 +775,8 @@ document.addEventListener('click', (e) => {
     return refreshDrawer()
   }
   if (e.target.closest('[data-close]')) closeDrawer()
+  const viewBtn = e.target.closest('#viewtoggle button')
+  if (viewBtn) setView(viewBtn.dataset.view)
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') return closeDrawer()
@@ -674,6 +882,8 @@ function markdown(src) {
   return html
 }
 
+buildOffice()
+setView(view)
 poll()
 setInterval(poll, POLL_MS)
 </script>

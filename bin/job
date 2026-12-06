@@ -345,6 +345,19 @@ def git(job, *args, check=True):
     return run(["git", *args], cwd=job["worktree"], check=check)
 
 
+def sync_main_checkout():
+    """After a merge, fast-forward the user's own checkout of REPO to
+    origin/<BASE> so a locally running dev server picks up the change.
+    Silent and a no-op unless REPO is on BASE, clean, and the move is a
+    plain fast-forward: it never touches work in progress."""
+    if run(["git", "rev-parse", "--abbrev-ref", "HEAD"], check=False).stdout.strip() != BASE:
+        return
+    if run(["git", "status", "--porcelain"], check=False).stdout.strip():
+        return
+    run(["git", "fetch", "origin", BASE], check=False)
+    run(["git", "merge", "--ff-only", f"origin/{BASE}"], check=False)
+
+
 def pr_state(job):
     return gh_json("pr", "view", str(job["pr"]), "--json", "state")["state"]
 
@@ -553,6 +566,7 @@ def cmd_queue():
     for j in jobs.values():
         if j["stage"] not in TERMINAL and j["pr"] and pr_state(j) == "MERGED":
             save(advance(sync(j), "merged"))
+            sync_main_checkout()
     issues = gh_json("issue", "list", "--label", LABELS["queue"], "--state", "open",
                      "--limit", "200", "--json", "number,title")
     open_numbers = {i["number"] for i in issues}
@@ -600,6 +614,7 @@ def cmd_merge(job):
         die(f"{job['id']} is in {job['stage']}, not approve or merging")
     if job["pr"] and pr_state(job) == "MERGED":
         save(advance(sync(job), "merged"))
+        sync_main_checkout()
         print(f"{job['id']}: merged PR #{job['pr']}")
         return
 
@@ -627,6 +642,7 @@ def cmd_merge(job):
     # GitHub may already have deleted the branch on merge.
     run(["git", "push", "origin", "--delete", job["branch"]], check=False)
     save(advance(sync(job), "merged"))
+    sync_main_checkout()
     print(f"{job['id']}: merged PR #{job['pr']}")
 
 
