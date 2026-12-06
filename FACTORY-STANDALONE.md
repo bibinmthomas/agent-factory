@@ -13,6 +13,7 @@ downloaded from `zazencodes/zazencodes-season-3` → `src/software-factory-claud
 | Topic | Decision |
 |-------|----------|
 | License | Upstream is GNU GPL → `agent-factory` is a GPL derivative (§9). |
+| Plugin name | **`factory`**. Commands are `/factory:run`, `/factory:run <n>`, `/factory:init`; agents are `factory:<agent>`. |
 | Install method | **Nothing is copied into target repos.** Install once as a Claude Code plugin; per-repo state lives outside the repo (§5). |
 | Models | **Sonnet for every agent.** |
 | Hosting | **GitHub only** (`gh` CLI). |
@@ -459,9 +460,10 @@ Expect intake ACCEPT → … → a merged PR, and a cost line in `job summary`.
 
 ## 8. Build plan for `agent-factory/`
 
-1. **Baseline** — `git init`. Copy the engine files from log-think-attain unchanged into the
-   plugin layout. Add upstream's GPL `LICENSE` and a NOTICE crediting the source (§9).
-   Commit this as "upstream baseline", so every later change shows up as a diff.
+1. **Baseline** — ✅ done 2026-12-06. Commit `c5ecfb8` holds the upstream files unmodified
+   (zazencodes-season-3 @ `f5907928`), in the plugin layout, with the GPL v3 `LICENSE`,
+   `NOTICE.md` and `.gitattributes` (LF line endings). Commit `fa43e8c` adds log-think-attain's
+   generic changes: `sync_main_checkout`, the dashboard Office view, and Sonnet everywhere.
 2. **Plugin spike** — ✅ done 2026-12-06 (§5.4). Plugin approach confirmed; the user-level
    fallback isn't needed.
 3. **Path model + Windows** — §6 items 1–3, 6.
@@ -498,5 +500,4 @@ the GPL (same version as upstream, so check whether it's v2 or v3). In practice:
 
 ### Still open
 
-- Plugin name: `factory` (recommended, gives `/factory:run`) or `agent-factory`.
 - Opt-in in-repo `.factory/` profile (§5.2): build it only if a team asks.
