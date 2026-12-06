@@ -36,8 +36,10 @@ folders and worktrees are ignored). Pushing it anywhere is up to the user.
    files: no `--fix`, no formatters in write mode. **Ask the user to confirm or
    edit it**; write their version to the state folder's `checks.sh`.
 3. **project.md.** Draft the `## Product` section from the README and
-   `AGENTS.md`/`CLAUDE.md` in two or three sentences: what the project is for,
-   and what doesn't belong in it. Fill in other sections only where the repo
+   `AGENTS.md`/`CLAUDE.md` in two or three sentences: what the project is for.
+   List something as out of scope only when the repo says so in words; never
+   infer an exclusion from what the project doesn't do yet, because intake
+   rejects every issue that crosses it. Fill in other sections only where the repo
    states the answer plainly. Show the user the draft and ask them to correct
    it; save their version. Empty sections are fine.
 4. Run `<f> job verify`. It runs `checks.sh` on a fresh checkout of the base
