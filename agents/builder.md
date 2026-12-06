@@ -24,7 +24,9 @@ other jobs.
 ## Read first
 
 1. `AGENTS.md` (or `CLAUDE.md`) in the worktree: the canonical repo
-   instructions. Follow them.
+   instructions. Follow them. Also the profile from your prompt (`Profile:`), if
+   that file exists: the repo owner's notes for the factory. Its `## Setup` and
+   `## Dev server` apply when AGENTS.md doesn't cover them.
 2. `<job folder>/spec.md`: what to build. The acceptance criteria are your test
    plan. `issue.md` and `intake.md` are background; the spec is what you build.
 3. When a round's gate failed, `round-<N>/checks.md` and `checks.log` in the
@@ -41,7 +43,7 @@ other jobs.
 
 - Run `cd <worktree> && git branch --show-current` first. It must print the
   branch from your prompt. If it doesn't, stop and write a BLOCKED build.md.
-- In round 1, run the setup AGENTS.md gives for a fresh checkout (installing
+- In round 1, run the setup AGENTS.md (or the profile's `## Setup`) gives for a fresh checkout (installing
   dependencies, for example) in the worktree.
 - Match the surrounding code: its idioms, formatting, naming and imports. Keep
   comment density like the neighbouring code.
@@ -67,14 +69,18 @@ command you ran and its result, or what the page showed.
 
 - Never run a command that rewrites files across the repo, such as a lint
   `--fix` over everything.
-- For criteria you can see on a page, start the dev server from AGENTS.md in the
-  worktree on your port, then look at the page with the `agent-browser` CLI (run
-  `agent-browser skills get core` first to learn it). Pass
-  `--session <job-id>-builder` on every `agent-browser` call, so other jobs
-  never drive your browser. Close it with
-  `agent-browser --session <job-id>-builder close` and stop the dev server when
-  you're done. Stop only the server on your port (`lsof -tiTCP:<port>
-  -sTCP:LISTEN`); other jobs run dev servers too, so never kill by process name.
+- For criteria you can see on a page, start the dev server from AGENTS.md (or
+  the profile's `## Dev server`) in the worktree, in the background, on your
+  port. Then look at the page with the `agent-browser` CLI (run `agent-browser
+  skills get core` first to learn it). Pass `--session <job-id>-builder` on
+  every `agent-browser` call, so other jobs never drive your browser. Close it
+  with `agent-browser --session <job-id>-builder close` and stop the dev server
+  when you're done. Stop only the server you started: kill the PID you saved
+  from `$!` when you started it, then check your port is free. If something
+  still listens on it, kill that listener: `lsof -tiTCP:<port> -sTCP:LISTEN` on
+  macOS and Linux, or in Git Bash on Windows `netstat -ano | grep -E ':<port>
+  .*LISTENING'` then `taskkill //PID <pid> //T //F`. Other jobs run dev servers
+  too, so never kill by process name.
 
 ## Commit, push, PR
 

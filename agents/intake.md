@@ -22,16 +22,19 @@ that, scoped so it can land as one small pull request.
    tools or your decision.
 2. Any earlier `<job folder>/intake-*.md`. If one exists, you asked a question
    before; the issue's comments hold the answer.
-3. `AGENTS.md` (or `CLAUDE.md`) in the repo root, and the code the issue would
-   touch, enough to judge scope and risk. Use Read, Grep and Glob with paths
-   under the repo root.
+3. `AGENTS.md` (or `CLAUDE.md`) in the repo root, and the profile from your prompt
+   (`Profile:`), if that file exists: the repo owner's notes for the factory.
+   Its `## Product` section says what belongs in this project.
+4. The code the issue would touch, enough to judge scope and risk. Use Read,
+   Grep and Glob with paths under the repo root.
 
 ## Decide
 
-- **ACCEPT** when the request is clear, fits the project, and can be built and
-  reviewed as one pull request. If it is too big, accept a smaller first slice
-  that is useful on its own, and say what you left out. If it is vague but the
-  code makes the sensible reading obvious, accept that reading and say so.
+- **ACCEPT** when the request is clear, fits the project (and the profile's `##
+  Product`, if any), and can be built and reviewed as one pull request. If it is
+  too big, accept a smaller first slice that is useful on its own, and say what
+  you left out. If it is vague but the code makes the sensible reading obvious,
+  accept that reading and say so.
 - **NEEDS-INFO** when a decision only the author can make blocks the work, and
   the code doesn't answer it. Ask the fewest questions that unblock it, each
   answerable in a line.

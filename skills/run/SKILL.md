@@ -21,14 +21,14 @@ tell the user; never work around it.
 ## The pipeline
 
 ```
-intake (sonnet)      → ACCEPT (scope possibly changed) | NEEDS-INFO | REJECT, posted as an issue comment
+intake               → ACCEPT (scope possibly changed) | NEEDS-INFO | REJECT, posted as an issue comment
 route (script)       → reviewers + models from risk/surfaces via config.json
 worktree             → factory/<job-id> from origin/<base>
-spec-writer (sonnet) → spec.md
-builder (sonnet)     → commits; the first push opens a draft PR "Closes #<n>"
+spec-writer          → spec.md
+builder              → commits; the first push opens a draft PR "Closes #<n>"
 gate (script)        → checks.sh; FAIL → builder gets the log, no reviewers spawned
 reviewers (routed)   → parallel, WAIT FOR ALL; CHANGES → builder → gate → reviewers
-approver (sonnet)    → APPROVE: sync origin/<base>, gate, gh pr merge
+approver             → APPROVE: sync origin/<base>, gate, gh pr merge
                        ESCALATE: PR ready, decision as PR comment, label factory:needs-human
 ```
 
@@ -50,6 +50,7 @@ nothing into it. All of its state lives in `<state>`, which is
 ```
 <state>/config.json                         this repo's overrides of the plugin's defaults/config.json
 <state>/checks.sh                           the repo's checks; the gate runs it
+<state>/project.md                          optional notes on the repo that every agent reads
 <state>/jobs/<job-id>/job.json              the job's state; the dashboard reads it
 <state>/jobs/<job-id>/issue.md              the issue, quoted as data
 <state>/jobs/<job-id>/intake.md             intake's decision, scope, risk, surfaces
@@ -88,7 +89,7 @@ Every prompt starts with the job's header: the `header` field of `job.json`,
 copied verbatim. It looks like this:
 
 ```
-Job: <id>. Job folder: <state>/jobs/<id>/. Checks: <state>/checks.sh. Main checkout: <repo>. Worktree: <state>/worktrees/<id>. Branch: factory/<id>. Base: origin/<base>. Issue: #<issue>.
+Job: <id>. Job folder: <state>/jobs/<id>/. Checks: <state>/checks.sh. Profile: <state>/project.md. Main checkout: <repo>. Worktree: <state>/worktrees/<id>. Branch: factory/<id>. Base: origin/<base>. Issue: #<issue>.
 ```
 
 `<header>` below means that line. Never retype or reformat it: the job's cost

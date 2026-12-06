@@ -3,7 +3,7 @@
 Shared by job, gate and route. The engine is this plugin; the repo is the git
 checkout the session runs in (found from inside its worktrees too); the state
 is ~/.agent-factory/<owner>__<repo>/ (or $AGENT_FACTORY_HOME/...), which holds
-config.json, checks.sh, jobs/ and worktrees/. Nothing is written into the repo.
+config.json, checks.sh, project.md, jobs/ and worktrees/. Nothing is written into the repo.
 """
 
 import json
@@ -60,7 +60,7 @@ def resolve(prog):
         config = _merge(config, json.loads((state / "config.json").read_text(encoding="utf-8")))
     return SimpleNamespace(repo=repo, slug=f"{slug[0]}/{slug[1]}", state=state,
                            jobs=state / "jobs", worktrees=state / "worktrees",
-                           checks=state / "checks.sh", config=config)
+                           checks=state / "checks.sh", profile=state / "project.md", config=config)
 
 
 def bash():

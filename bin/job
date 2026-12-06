@@ -286,6 +286,7 @@ def cost_usd(job):
     needle = f"Job folder: {folder(job['id'])}"
     prices = CONFIG["prices_usd_per_mtok"]
     total = 0.0
+    unpriced = set()
     for path in transcripts_dir().glob("*/subagents/agent-*.jsonl"):
         with path.open() as f:
             first = f.readline()
@@ -303,7 +304,11 @@ def cost_usd(job):
             if tokens == 0:
                 continue
             if model not in prices:
-                die(f"no price for model {model} in factory/config.json prices_usd_per_mtok")
+                if model not in unpriced:
+                    unpriced.add(model)
+                    print(f"job: no price for {model} in config.json prices_usd_per_mtok; counting it as $0",
+                          file=sys.stderr)
+                continue
             p = prices[model]
             split = u.get("cache_creation") or {}
             write_1h = split.get("ephemeral_1h_input_tokens", 0)
@@ -568,7 +573,7 @@ def cmd_create(number):
         "id": job_id, "issue": issue["number"], "title": issue["title"], "issue_url": issue["url"],
         # The first line of every agent prompt, verbatim. See skills/run/SKILL.md.
         "header": (f"Job: {job_id}. Job folder: {folder(job_id)}. Checks: {P.checks.as_posix()}. "
-                   f"Main checkout: {REPO.as_posix()}. Worktree: {worktree}. Branch: {branch}. "
+                   f"Profile: {P.profile.as_posix()}. Main checkout: {REPO.as_posix()}. Worktree: {worktree}. Branch: {branch}. "
                    f"Base: origin/{BASE}. Issue: #{issue['number']}."),
         "pr": None, "pr_url": None,
         "branch": branch,
