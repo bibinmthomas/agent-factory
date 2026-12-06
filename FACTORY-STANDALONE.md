@@ -430,7 +430,7 @@ can't go stale again (log-think-attain commit `d2dbd67` fixed exactly that).
    log-think-attain's first run (`commands.md` §12). Warn once and price it at 0.
 5. **`lsof`** (builder, reviewer-ux, reviewer-ui): switch to "kill the PID you started
    (`$!`)", with `lsof` as a POSIX-only fallback.
-6. **Agent names via `agent_prefix`** (§5.4). Plugin name `factory`; skills `run`, `init`, `config` → `/factory:run`, `/factory:init`. The gate hook moves to `hooks/hooks.json` → `SubagentStop`.
+6. ✅ **Agent names via `AGENT_PREFIX`** (§5.4, `bin/paths.py`). Plugin name `factory`; skills `run`, `init`, `config` → `/factory:run`, `/factory:init`. The gate hook moves to `hooks/hooks.json` → `SubagentStop`.
 7. **`project.md` overlay and the new header line** (§5.6).
 8. **`init` / `dashboard` / `detach` subcommands** in `bin/job`.
 9. Keep `sync_main_checkout` as is. It works on `REPO`, it's generic, and it's safe.
@@ -466,7 +466,28 @@ Expect intake ACCEPT → … → a merged PR, and a cost line in `job summary`.
    generic changes: `sync_main_checkout`, the dashboard Office view, and Sonnet everywhere.
 2. **Plugin spike** — ✅ done 2026-12-06 (§5.4). Plugin approach confirmed; the user-level
    fallback isn't needed.
-3. **Path model + Windows** — §6 items 1–3, 6.
+3. **Path model + Windows** — ✅ done 2026-12-06. What was built, and what was learned:
+   - `bin/paths.py` (shared): the repo comes from `git rev-parse --git-common-dir`, so it
+     works from inside a job's worktree too. The owner and repo name are parsed from the
+     `origin` URL (GitHub only). The state folder is `~/.agent-factory/<owner>__<repo>/`.
+     Its `config.json` is deep-merged over `defaults/config.json`. `AGENT_PREFIX` is a
+     constant (`factory:`), not a config key, because it follows from the plugin name.
+   - `bin/factory`: a bash launcher that picks a working Python 3.10+ (`python3`, then
+     `python`, then `py`). On this Windows machine `python3` is the Microsoft Store stub.
+     The launcher also sets `PYTHONUTF8=1`, because Python on Windows reads files as
+     cp1252 by default and the agents write UTF-8.
+   - `paths.bash()`: a bare `bash` started from Python on Windows resolves to
+     `System32ash.exe` (WSL) before Git Bash. The gate now finds Git Bash explicitly.
+   - The lock is `msvcrt.locking` on Windows and `fcntl.flock` elsewhere. Tested: a second
+     process waits for the holder.
+   - `job.json` gains `header`, the exact first line of every agent prompt. The orchestrator
+     copies it instead of building it, so the cost-tracking string can't drift.
+   - The gate hook lives in `hooks/hooks.json` → `SubagentStop`. It exits 0 straight away
+     for any agent other than `factory:builder`, including outside git repos, because a
+     user-scope plugin's hook fires in every session.
+   - Skill renamed to `run` (`/factory:run`). Agents point at the worktree and checks
+     script from the prompt. `claude plugin validate .` passes, and `--plugin-dir` loads
+     all 8 `factory:*` agents.
 4. **Generalise** — §6 items 4, 5, 7, 10. Move log-think-attain's paragraphs into
    `examples/`.
 5. **`init` / `dashboard` / `detach`** — §5.5, §5.7.

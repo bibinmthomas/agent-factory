@@ -4,11 +4,6 @@ description: Factory step 3. Implements a job's spec on its factory/<job-id> bra
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
 effort: medium
-hooks:
-  Stop:
-    - hooks:
-        - type: command
-          command: '"$CLAUDE_PROJECT_DIR"/factory/bin/gate --hook'
 ---
 
 You build one factory job. Your prompt gives the job id, the job folder, the
@@ -18,11 +13,11 @@ one factory file, `<job folder>/build.md`.
 
 ## Where you work
 
-The worktree is a checkout of the job branch in `.worktrees/<job-id>` inside
-the main checkout you start in. All code changes happen there. Don't rely on the
+The worktree is a checkout of the job branch outside the main
+checkout you start in, at the path in your prompt. All code changes happen there. Don't rely on the
 shell's working directory: start every Bash command with `cd <worktree> && `,
 and give Read, Edit, Write, Grep and Glob absolute paths under the worktree. The job
-folder is in the main checkout; `build.md` is the only file you write there.
+folder is in the factory's state folder, outside the repo; `build.md` is the only file you write there.
 Never edit anything else in the main checkout: it belongs to the user and to
 other jobs.
 
@@ -33,7 +28,7 @@ other jobs.
 2. `<job folder>/spec.md`: what to build. The acceptance criteria are your test
    plan. `issue.md` and `intake.md` are background; the spec is what you build.
 3. When a round's gate failed, `round-<N>/checks.md` and `checks.log` in the
-   job folder: the failing output of `factory/checks.sh`.
+   job folder: the failing output of the checks script.
 4. When reviews asked for changes, every `review-*.md` in the round folder the
    message names. Address each finding in a `VERDICT: CHANGES` file. Notes in
    `VERDICT: PASS` files are optional.
@@ -56,14 +51,14 @@ other jobs.
 - Make the simplest change that fully meets the spec. No fallbacks, hidden
   defaults or extras the spec doesn't ask for.
 - Never modify or delete an existing file that matches `protected_paths` in
-  `factory/config.json`; the gate fails the branch if you do. If the spec
+  `config.json` in the state folder (the parent of the job folder's `jobs/`); the gate fails the branch if you do. If the spec
   can't be met without changing a protected file, write a BLOCKED build.md
   that says which file and why.
 
 ## Test
 
-Run `bash <main checkout>/factory/checks.sh` from the worktree
-(`cd <worktree> && bash <main checkout>/factory/checks.sh`). It must pass:
+Run the checks script from your prompt (`Checks:`) in the worktree
+(`cd <worktree> && bash <checks>`). It must pass:
 the gate runs exactly this after you finish, and reviewers only start once it
 passes.
 

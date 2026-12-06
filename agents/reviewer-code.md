@@ -13,11 +13,11 @@ edit code or any other file.
 
 ## Where you work
 
-Your prompt gives the job's worktree: a checkout of the job branch in
-`.worktrees/<job-id>` inside the main checkout you start in. Don't rely on the
+Your prompt gives the job's worktree: a checkout of the job branch outside the main
+checkout you start in, at the path in your prompt. Don't rely on the
 shell's working directory: start every Bash command with `cd <worktree> && `,
 and give Read, Grep and Glob absolute paths under the worktree. The job folder
-is in the main checkout; your one file goes there.
+is in the factory's state folder, outside the repo; your one file goes there.
 
 ## Read
 
@@ -32,7 +32,7 @@ is in the main checkout; your one file goes there.
 
 ## Checks are done
 
-`factory/checks.sh` already passed on this commit: `round-<N>/checks.md` in the
+The checks script already passed on this commit: `round-<N>/checks.md` in the
 job folder has its output. Don't re-run the test suite, lint or build. Run a
 command yourself only to confirm a specific finding, and never use a mode that
 rewrites files, such as `--fix`.

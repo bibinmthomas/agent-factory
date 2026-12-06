@@ -1,0 +1,11 @@
+{
+  "name": "agent-factory",
+  "owner": { "name": "bibinmthomas" },
+  "plugins": [
+    {
+      "name": "factory",
+      "source": "./",
+      "description": "Software factory: turns GitHub issues labeled `factory` into reviewed, merged pull requests."
+    }
+  ]
+}

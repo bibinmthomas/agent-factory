@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Run a factory script with a Python that works: `bash bin/factory job queue`.
+# `python3` is a Microsoft Store stub on many Windows machines and `python` is
+# missing on many Macs, so try each until one is a real Python 3.10+.
+export PYTHONUTF8=1  # read/write UTF-8 everywhere; Windows defaults to cp1252
+for py in python3 python py; do
+  if "$py" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; then
+    exec "$py" "$(dirname "$0")/$1" "${@:2}"
+  fi
+done
+echo "factory: no Python 3.10+ found (tried python3, python, py)" >&2
+exit 2

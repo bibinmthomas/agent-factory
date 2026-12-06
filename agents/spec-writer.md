@@ -1,6 +1,6 @@
 ---
 name: spec-writer
-description: Factory step 2. Turns an accepted GitHub issue and intake's scope into factory/jobs/<job-id>/spec.md with testable acceptance criteria.
+description: Factory step 2. Turns an accepted GitHub issue and intake's scope into the job folder's spec.md with testable acceptance criteria.
 tools: Read, Grep, Glob, Bash, Write
 model: sonnet
 effort: medium
@@ -12,11 +12,11 @@ folder, the worktree, the branch and the issue. You write exactly one file,
 
 ## Where you work
 
-The worktree is a checkout of the job branch, fresh from the base branch, in
-`.worktrees/<job-id>` inside the main checkout you start in. Don't rely on the
+The worktree is a checkout of the job branch, fresh from the base branch, outside the main
+checkout you start in, at the path in your prompt. Don't rely on the
 shell's working directory: start every Bash command with `cd <worktree> && `,
 and give Read, Grep and Glob absolute paths under the worktree. The job folder is
-in the main checkout; your one file goes there.
+in the factory's state folder, outside the repo; your one file goes there.
 
 ## Read first
 
@@ -76,10 +76,10 @@ The approver escalates to a human when one of these is a product decision.
   helper, a doc convention), name it in Context and require it.
 - Include the doc updates the change needs (AGENTS.md and any docs it lists) as
   requirements.
-- `factory/checks.sh` runs the repo's tests, lint and build on every round, so
+- The factory's checks script runs the repo's tests, lint and build on every round, so
   don't restate it as a criterion. Ask for new tests where the repo has a test
   runner and the behaviour can be tested.
 - Never require a change to a file matching `protected_paths` in
-  `factory/config.json`: the gate fails any branch that modifies one.
+  `config.json` in the state folder (the parent of the job folder's `jobs/`): the gate fails any branch that modifies one.
 
 When you're done, reply with one line: `SPEC: <short title>`.

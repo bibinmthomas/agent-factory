@@ -1,0 +1,7 @@
+{
+  "name": "factory",
+  "version": "0.1.0",
+  "description": "Software factory: turns GitHub issues labeled `factory` into reviewed, merged pull requests.",
+  "license": "GPL-3.0-only",
+  "repository": "https://github.com/bibinmthomas/agent-factory"
+}
