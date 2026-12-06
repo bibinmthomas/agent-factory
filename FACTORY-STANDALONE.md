@@ -1,12 +1,11 @@
 # Agent Factory — Standalone Design
 
-How the "software factory" inside `log-think-attain` works, what is generic and what is
+How the "software factory" inside a private source project works, what is generic and what is
 project-specific, and how to extract it into `agent-factory/` so it can be attached to
 any git repo.
 
-Source analysed: `log-think-attain/` at commit `83783ca`. The factory there was itself
-downloaded from `zazencodes/zazencodes-season-3` → `src/software-factory-claude-code-v2`
-(see `log-think-attain/commands.md` §6), licensed **GPL**.
+The factory there was itself downloaded from `zazencodes/zazencodes-season-3` → `src/software-factory-claude-code-v2`
+licensed **GPL**.
 
 ### Decisions (2026-12-06)
 
@@ -167,8 +166,7 @@ shows it.
 ### 3.5 Checks — `factory/checks.sh`
 
 The one project-defined quality bar. Must be fast, deterministic, non-interactive, never
-rewrite files. In log-think-attain: `uv sync --frozen; ruff; mypy; pytest`. CI runs the same
-file (`.github/workflows/ci.yml`), so local gate == CI.
+rewrite files. Ideally CI runs the same file, so local gate == CI.
 
 ### 3.6 Dashboard — `factory/dashboard.html`
 
@@ -209,7 +207,7 @@ prices it with `prices_usd_per_mtok`. "API-equivalent" cost, even on a subscript
 Everything below marked **project** is what must become per-repo configuration in the
 standalone version. Everything else ships unchanged.
 
-| File | Generic? | Project-specific content in log-think-attain |
+| File | Generic? | Project-specific content in the source project |
 |------|----------|----------------------------------------------|
 | `.claude/skills/factory/SKILL.md` | ✅ | model names in diagram ("sonnet") only |
 | `.claude/agents/intake.md` | ⚠️ | "**Decide**" paragraph: what the product is for |
@@ -217,7 +215,7 @@ standalone version. Everything else ships unchanged.
 | `.claude/agents/builder.md` | ✅ | — (relies on AGENTS.md for setup / dev server) |
 | `.claude/agents/reviewer-code.md` | ✅ | — |
 | `.claude/agents/reviewer-security.md` | ⚠️ | "This project's hot spots" paragraph |
-| `.claude/agents/reviewer-ux.md` | ⚠️ | "one kind of user, no accounts" paragraph |
+| `.claude/agents/reviewer-ux.md` | ⚠️ | "who the users are" paragraph |
 | `.claude/agents/reviewer-ui.md` | ⚠️ | Read step 4: where templates/styles live |
 | `.claude/agents/approver.md` | ⚠️ | "For this project, also escalate…" list |
 | `factory/bin/job`, `gate`, `route` | ✅ | — (`sync_main_checkout` is a local addition, generic) |
@@ -229,7 +227,7 @@ standalone version. Everything else ships unchanged.
 | GitHub labels | ⚠️ | 3 labels must exist on the repo |
 | `.claude/launch.json` (`factory-dashboard` entry) | optional | |
 | `.github/workflows/ci.yml` | optional | runs `factory/checks.sh` |
-| `bin/dev-sync`, `bin/start.py`, `scripts/reset.sh`, `.claude/skills/dev/` | ❌ app-only | not part of the factory — leave out |
+| the app's own dev scripts and skills | ❌ app-only | not part of the factory — leave out |
 
 **Key observation:** the project-specific bits in agents are each one paragraph. Instead of
 hand-editing 5 agent files per repo, move them into **one file** the agents read.
@@ -277,7 +275,6 @@ Override the root with env `AGENT_FACTORY_HOME`.
   wants frozen, e.g. `.github/workflows/**`.
 - Nothing goes into the repo's history and `.gitignore` needs no edits. The worktrees live
   outside the repo, so repo-root tools (ruff, eslint, pytest discovery) never see job copies.
-  That was a caveat in log-think-attain's AGENTS.md.
 - One dashboard can list every repo (§5.7).
 
 **Versioning the state (decided: option 1).** Make `~/.agent-factory/` a **private git repo**
@@ -387,7 +384,8 @@ labels optionally and the state folder, only after confirmation).
 ## Dev server         <!-- command + how to pass a port -->
 ```
 
-log-think-attain's paragraphs become `examples/log-think-attain.project.md`.
+The source project's paragraphs go into its own state folder's `project.md`, which is private. Ship
+one made-up `examples/project.md` instead.
 
 Header line, new form:
 
@@ -412,7 +410,7 @@ Every agent gets `model: sonnet` in its frontmatter. The alias always resolves t
 current Sonnet. Every value in `routing` and `surface_reviewers` is `sonnet`.
 `prices_usd_per_mtok` only needs Sonnet entries, and an unknown model must warn rather than
 fail (§6.4). Take the model names out of the SKILL.md diagram and the dashboard, so they
-can't go stale again (log-think-attain commit `d2dbd67` fixed exactly that).
+can't go stale again.
 
 ---
 
@@ -427,7 +425,7 @@ can't go stale again (log-think-attain commit `d2dbd67` fixed exactly that).
 3. **Windows: no shebang execution.** Always invoke `python <script>`. `gate` runs
    `bash <state>/checks.sh`; make Git Bash a documented prerequisite.
 4. **Unknown model price must not block.** `cost_usd` currently `die()`s, and that froze
-   log-think-attain's first run (`commands.md` §12). Warn once and price it at 0.
+   the source project's first run. Warn once and price it at 0.
 5. **`lsof`** (builder, reviewer-ux, reviewer-ui): switch to "kill the PID you started
    (`$!`)", with `lsof` as a POSIX-only fallback.
 6. ✅ **Agent names via `AGENT_PREFIX`** (§5.4, `bin/paths.py`). Plugin name `factory`; skills `run`, `init`, `config` → `/factory:run`, `/factory:init`. The gate hook moves to `hooks/hooks.json` → `SubagentStop`.
@@ -462,7 +460,7 @@ Expect intake ACCEPT → … → a merged PR, and a cost line in `job summary`.
 
 1. **Baseline** — ✅ done 2026-12-06. Commit `c5ecfb8` holds the upstream files unmodified
    (zazencodes-season-3 @ `f5907928`), in the plugin layout, with the GPL v3 `LICENSE`,
-   `NOTICE.md` and `.gitattributes` (LF line endings). Commit `fa43e8c` adds log-think-attain's
+   `NOTICE.md` and `.gitattributes` (LF line endings). Commit `fa43e8c` adds the source project's
    generic changes: `sync_main_checkout`, the dashboard Office view, and Sonnet everywhere.
 2. **Plugin spike** — ✅ done 2026-12-06 (§5.4). Plugin approach confirmed; the user-level
    fallback isn't needed.
@@ -488,14 +486,14 @@ Expect intake ACCEPT → … → a merged PR, and a cost line in `job summary`.
    - Skill renamed to `run` (`/factory:run`). Agents point at the worktree and checks
      script from the prompt. `claude plugin validate .` passes, and `--plugin-dir` loads
      all 8 `factory:*` agents.
-4. **Generalise** — §6 items 4, 5, 7, 10. Move log-think-attain's paragraphs into
-   `examples/`.
+4. **Generalise** — §6 items 4, 5, 7, 10. Ship a made-up `examples/project.md`;
+   the source project's paragraphs stay private (step 7).
 5. **`init` / `dashboard` / `detach`** — §5.5, §5.7.
 6. **One test** — `tests/test_job.py`: create a temp `AGENT_FACTORY_HOME` with a job, and
    put a stub `gh` on `PATH`. Assert that `advance` refuses `spec → gate`, refuses
    `build → gate` when `build.md` says BLOCKED, and accepts `intake → needs-info` given a
    matching `intake.md`.
-7. **Dogfood** — attach to a throwaway GitHub repo, then to log-think-attain: copy its
+7. **Dogfood** — attach to a throwaway GitHub repo, then to the source project: copy its
    `checks.sh`/`config.json` into the state folder and its paragraphs into `project.md`,
    then delete its in-repo `factory/` + `.claude/agents` + skill in a normal PR.
    Confirm that a real issue still merges.
