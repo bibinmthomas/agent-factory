@@ -243,6 +243,13 @@ new feature, ask.
 - **An answer to a `needs-info` question**: post their words on the issue with
   `gh issue comment <n> --body "<their answer>"`, then
   `<f> job advance <id> intake` and go to **intake**.
+- **The dashboard**: run `<f> job dashboard` in the background (Bash
+  `run_in_background`) and give the user the URL it prints. `--port <n>`
+  when 8001 is taken.
+- **Detaching the repo**: confirm with the user first; it deletes the repo's
+  state folder, its job history and any job worktrees. Then
+  `<f> job detach`, with `--labels` if they also want the factory labels
+  deleted from GitHub. It refuses while jobs are running.
 - **A new feature**: create the issue, then do **/factory:run <n>** with the
   new number:
 
